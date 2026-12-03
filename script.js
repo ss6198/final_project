@@ -1,32 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 "use strict";
 const money = value =>
   "$" + Number(value).toFixed(2);
@@ -705,6 +676,7 @@ function renderWall() {
     parent.append(node);
     return node;
   };
+  // I divide the full 360-degree record into equal store slices using radians.
   const storeCount = stores.length; // Thirteen equal slices.
   const storeAngle = 2 * Math.PI / storeCount;
   const polar = (radius, angle) => ({
@@ -725,6 +697,7 @@ function renderWall() {
     svgItem("path", {
       d:`M ${a.x} ${a.y} L ${b.x} ${b.y} A ${outer+19} ${outer+19} 0 0 1 ${c.x} ${c.y} L ${d.x} ${d.y} A 61 61 0 0 0 ${a.x} ${a.y} Z`,
       fill: isSelected ? "#ff2020" : "#f5f0e9",
+      // I use subtle fill transparency to separate store slices and highlight the selected store.
       "fill-opacity": isSelected ? .095 : (i % 2 === 0 ? .035 : .008),
       "pointer-events":"none"
     });
@@ -777,6 +750,7 @@ function renderWall() {
       "aria-pressed":selectedStoreIndex === i ? "true" : "false",
       "class":"vinyl-store-name"
     },labelsGroup);
+    // I use SVG textPath to curve store names around the record rather than placing straight labels.
     const textOnArc = svgItem("textPath", {href:`#${arcId}`, "startOffset":"50%"},label);
     textOnArc.textContent = store.name;
     label.addEventListener("click", event => { event.stopPropagation(); chooseVinylStore(i); });
@@ -800,6 +774,7 @@ function renderWall() {
   });
 
   albums.forEach((album, albumIndex) => {
+    // I decrease the radius for each album to create evenly spaced concentric vinyl grooves.
     const radius = outer - albumIndex * spacing;
     const color = vinylAlbumColors[album.title] || "#aaa";
     const retail = retailReferences.get(album.title)?.price;
@@ -807,6 +782,7 @@ function renderWall() {
     stores.forEach((store, storeIndex) => {
       const listings = album.listings.filter(row => row.storeIndex === storeIndex);
       const copies = listings.reduce((sum, row) => sum + (row.quantity || 0), 0);
+      // I use the total quantity in the CSV to decide whether this album was available.
       const hasStock = copies > 0;
       const prices = listings.map(row => row.price).filter(Number.isFinite);
       const hasPriceComparison = hasStock && hasRetail && prices.length > 0;
@@ -823,6 +799,8 @@ function renderWall() {
         // Unavailable sections are the same album color, just subdued.
         stroke: color,
         "stroke-width": 2.5,
+        // I use SVG stroke-opacity: 100% for available albums and 28% for unavailable albums.
+        // This keeps the album color consistent while making available sections stand out.
         "stroke-opacity": hasStock ? 1 : .28,
         "stroke-linecap": "butt", "pointer-events": "none"
       });
@@ -831,11 +809,13 @@ function renderWall() {
 
       if (hasPriceComparison && totalPrice > 0) {
         // Lengths: retail / (retail + store), store / (retail + store).
+        // I split the arc according to each price as a fraction of their combined total.
         const split = arcStart + (arcEnd - arcStart) * (retail / totalPrice);
         // Every price circle has the same diameter. The number of circles
         // is proportional to the CSV price, using one circle per $2.50.
         // A physical-space cap prevents overlap on small inner grooves.
         const circleDiameter = 7;
+        // I represent approximately $2.50 with each equal-sized circle; spacing limits can reduce the count.
         const dollarsPerCircle = 2.5;
         const minimumCenterSpacing = 8;
         const drawPriceCircles = (from, to, price, isRetail) => {
@@ -852,6 +832,7 @@ function renderWall() {
               cx: point.x, cy: point.y,
               r: circleDiameter / 2,
               fill: color,
+              // I outline original retail price circles in pink to distinguish them from store prices.
               stroke: isRetail ? "#FF1493" : "none",
               "stroke-width": isRetail ? 2.5 : 0,
               "pointer-events": "none"
@@ -866,6 +847,7 @@ function renderWall() {
       // Unavailable / unpriced sections remain plain solid lines, no circles.
 
       if (hasStock) {
+        // I use one short line per recorded copy, capped at eight to avoid crowding.
         const visibleTicks = Math.min(copies, 8);
         for (let tickIndex = 0; tickIndex < visibleTicks; tickIndex++) {
           const t = .22 + .56 * (tickIndex + .5) / visibleTicks;
@@ -882,6 +864,7 @@ function renderWall() {
         }
       }
 
+      // I add a wider invisible SVG stroke so thin album rings are easier to click or select by keyboard.
       const hit = svgItem("path", {d:vinylArc(center,center,radius,startAngle,startAngle+storeAngle),
         fill:"none",stroke:"transparent","stroke-width":19,role:"button",tabindex:0,
         "aria-label":`${album.title}, ${store.name}: ${hasStock ? `${copies} copies` : "not found"}`});
@@ -1463,10 +1446,55 @@ if ("IntersectionObserver" in window) {
   });
 }
 // tell me how to load both CSV files and initialize all the charts and interactive features
+// I calculate the final summary from the same processed CSV data as the chart.
+function calculateSummary() {
+  const comparisons = [];
+  // I match each inventory listing to its album's original retail price.
+  // I exclude listings without a valid retail reference and count each listing once.
+  for (const album of albumData.values()) {
+    const retail = retailReferences.get(album.title)?.price;
+    if (!Number.isFinite(retail) || retail <= 0) continue;
+    for (const listing of album.listings) {
+      // I compare integer cents to avoid floating-point errors in price equality.
+      const original = Math.round(retail * 100);
+      const observed = Math.round(listing.price * 100);
+      if (original <= 0 || !Number.isFinite(observed)) continue;
+      const difference = observed - original;
+      comparisons.push({ title: album.title, difference, markup: difference / original * 100 });
+    }
+  }
+  const total = comparisons.length;
+  // I divide each price category count by the number of comparable listings.
+  const percentage = predicate => total ? (comparisons.filter(predicate).length / total * 100).toFixed(0) + "%" : "N/A";
+  // I use reduce to sum the percentage markups, then divide by the listing count.
+  // Each listing has equal weight, regardless of quantity.
+  const average = total ? comparisons.reduce((sum, item) => sum + item.markup, 0) / total : null;
+  // I find the listing with the largest percentage markup.
+  const largest = comparisons.reduce((best, item) => !best || item.markup > best.markup ? item : best, null);
+  const signed = (value, digits) => value === null ? "N/A" : (value > 0 ? "+" : "") + value.toFixed(digits) + "%";
+  const values = {
+    stores: stores.length,
+    reputation: albumData.get("Reputation")?.copies ?? 0,
+    above: percentage(item => item.difference > 0),
+    equal: percentage(item => item.difference === 0),
+    below: percentage(item => item.difference < 0),
+    average: signed(average, 1),
+    largest: signed(largest?.markup ?? null, 0),
+    "largest-label": largest ? "Largest markup · " + largest.title : "Largest markup"
+  };
+  // I update the HTML bubbles only after both CSV files have loaded successfully.
+  for (const [key, value] of Object.entries(values)) {
+    const node = document.getElementById("summary-" + key);
+    if (node) node.textContent = value;
+  }
+  console.log("Price summary:", { total, ...values });
+}
+
 async function initializeWebsite() {
   updateStoreStatus();
 
   try {
+    // I load both CSVs concurrently with Promise.all before drawing the visualization.
     const [inventoryRows, originalPriceRows] =
       await Promise.all([
 // tell me how to change the inventory CSV file used by my website
@@ -1477,6 +1505,7 @@ loadCSV("./original_price.csv")
 
     processInventory(inventoryRows);
     processOriginalPrices(originalPriceRows);
+    calculateSummary();
 
     renderWall();
     populateAlbumSelect();
@@ -1530,7 +1559,16 @@ initializeWebsite();
    const rect=root.getBoundingClientRect();
    const travel=Math.max(1,rect.height-innerHeight);
    const p=Math.max(0,Math.min(1,-rect.top/travel));
-   activate(Math.min(scenes.length-1,Math.floor(p*scenes.length)));
+   let next=Math.min(scenes.length-1,Math.floor(p*scenes.length));
+   // Keep the price comparison chapter visible until its content has been scrolled through.
+   const dashboard=scenes.find(s=>s.id==='dashboard');
+   const summaryIndex=scenes.findIndex(s=>s.id==='summary-chapter');
+   if(summaryIndex>=0 && next>=summaryIndex && active<summaryIndex && dashboard && dashboard.scrollTop+dashboard.clientHeight<dashboard.scrollHeight-3){
+     next=summaryIndex-1;
+     const boundary=root.getBoundingClientRect().top+window.scrollY+travel*summaryIndex/scenes.length;
+     if(window.scrollY>=boundary)window.scrollTo({top:Math.max(0,boundary-2),behavior:'auto'});
+   }
+   activate(next);
    if(bar)bar.style.width=(p*100)+'%';
  }
  function schedule(){if(!pending){pending=true;requestAnimationFrame(update)}}
@@ -1580,6 +1618,9 @@ if (storeDetailsToggle) storeDetailsToggle.addEventListener("click", () => {
   storeDetailsToggle.setAttribute("aria-expanded", String(!extra.hidden));
   storeDetailsToggle.textContent = extra.hidden ? "View full store inventory ↓" : "Hide full store inventory ↑";
 });
+
+
+
 
 
 
