@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -512,18 +513,26 @@
       font-size: .8rem;
     }
 
-    /* I place the Spotify player in normal document flow below the inventory so it cannot cover the data. */
+    /* Floating Spotify player */
     .album-music {
-      position: relative;
-      width: 100%;
-      box-sizing: border-box;
-      margin-top: 20px;
+      position: fixed;
+      z-index: 2000;
+      top: 14px;
+      left: 14px;
+      width: min(320px, calc(100% - 36px));
       padding: 10px;
       background: #191919;
       color: white;
       box-shadow: 0 10px 45px #0008;
       border: 1px solid #555;
-      overflow: hidden;
+      max-height: calc(100svh - 28px);
+      overflow-y: auto;
+    }
+
+    /* In the comparison view, the player starts below inventory in normal layout. */
+    .album-music.is-docked {
+      position: relative; inset: auto; width: 100%; max-height: none;
+      box-sizing: border-box; z-index: auto;
     }
 
     .album-music[hidden] {
@@ -536,9 +545,12 @@
       justify-content: space-between;
       gap: 15px;
       margin-bottom: 10px;
-      cursor: default;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
     }
 
+    .music-header:active { cursor: grabbing; }
     .music-header button { cursor: pointer; touch-action: auto; }
     .album-music.is-minimized { overflow: hidden; }
     .album-music.is-minimized #album-spotify,
@@ -554,7 +566,7 @@
     }
     
     /* Mobile layout adjustments */
-
+    @media (max-width: 600px) { .album-music { top: 10px; left: 10px; width: min(300px, calc(100% - 20px)); } }
 
     .album-music iframe {
       width: 100%;
@@ -1316,18 +1328,6 @@ body { background: #101010; color: #f4f0e8; }
 </div>
 </div>
 </aside>
-<!-- Spotify music player; shown when an album is selected -->
-<div class="album-music" hidden="" id="album-music">
-<div class="music-header">
-<strong id="music-album-name"></strong>
-<div class="music-actions">
-<button aria-label="Minimize Spotify player" aria-expanded="true" id="minimize-music" type="button">−</button>
-<button aria-label="Close Spotify player" id="close-music" type="button">×</button>
-</div>
-</div>
-<iframe allow="encrypted-media; fullscreen; picture-in-picture" hidden="" id="album-spotify" loading="lazy" title="Spotify album player"></iframe>
-<p class="music-note" id="music-note"></p>
-</div>
   </div>
   <aside class="vinyl-price-side" id="vinyl-price-side" aria-live="polite">
     <p class="eyebrow">PRICE COMPARISON</p>
@@ -1369,14 +1369,22 @@ body { background: #101010; color: #f4f0e8; }
     </p>
 </footer></section><div aria-hidden="true" class="pinned-progress"></div></div></main>
 
+<!-- Spotify music player; shown when an album is selected -->
+<div class="album-music" hidden="" id="album-music">
+<div class="music-header">
+<strong id="music-album-name"></strong>
+<div class="music-actions">
+<button aria-label="Minimize Spotify player" aria-expanded="true" id="minimize-music" type="button">−</button>
+<button aria-label="Close Spotify player" id="close-music" type="button">×</button>
+</div>
+</div>
+<iframe allow="encrypted-media; fullscreen; picture-in-picture" hidden="" id="album-spotify" loading="lazy" title="Spotify album player"></iframe>
+<p class="music-note" id="music-note"></p>
+</div>
 <!-- Loads the JavaScript that builds the chart and handles interactions -->
 <script src="script.js"></script>
 </body>
 </html>
-
-
-
-
 
 
 

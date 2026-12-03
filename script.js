@@ -2,6 +2,37 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 "use strict";
 const money = value =>
   "$" + Number(value).toFixed(2);
@@ -978,7 +1009,7 @@ function renderPriceExplorer() {
 document.getElementById("album-select").addEventListener("change", () => {
   const title = document.getElementById("album-select").value;
   if (title) {
-    selectAlbum(title);
+    selectAlbum(title, true);
     vinylFocusedStore = "all";
     renderWall();
     renderPriceExplorer();
@@ -997,11 +1028,12 @@ function updateStoreStatus() {
   status.textContent = `${displayAlbumName(selectedAlbum)}: found at ${album?.storeIndices.size ?? 0} of ${stores.length} stores.`;
 }
 
-function selectAlbum(title) {
+// Ring clicks use the floating player; the comparison dropdown requests docking.
+function selectAlbum(title, dockBelowInventory = false) {
   selectedAlbum = title;
   const albumPicker = document.getElementById("album-select");
   if (albumPicker && [...albumPicker.options].some(option => option.value === title)) albumPicker.value = title;
-  playAlbumMusic(title);
+  playAlbumMusic(title, dockBelowInventory);
   selectedStoreIndex = null;
 
   closePanelOnly();
@@ -1234,7 +1266,7 @@ function extractSpotifyAlbumId(value) {
   return match ? match[1] : null;
 }
 // tell me how to open a Spotify player when someone selects an album
-function playAlbumMusic(title) {
+function playAlbumMusic(title, dockBelowInventory = false) {
   const player = document.getElementById("album-music");
   const iframe = document.getElementById("album-spotify");
 
@@ -1244,6 +1276,13 @@ function playAlbumMusic(title) {
 
   document.getElementById("music-album-name").textContent = displayAlbumName(title);
 
+  // Start comparison selections below inventory; other album links open a floating player.
+  const destination = dockBelowInventory
+    ? document.querySelector(".vinyl-store-side") : document.body;
+  if (player.parentElement !== destination) destination.appendChild(player);
+  player.classList.toggle("is-docked", dockBelowInventory);
+  player.style.removeProperty("left");
+  player.style.removeProperty("top");
   player.hidden = false;
   player.classList.remove("is-minimized");
   const minimizeButton = document.getElementById("minimize-music");
@@ -1279,6 +1318,7 @@ function closeMusicPlayer() {
 }
 
 const spotifyWindow = document.getElementById("album-music");
+const spotifyHeader = spotifyWindow.querySelector(".music-header");
 const spotifyMinimize = document.getElementById("minimize-music");
 spotifyMinimize.addEventListener("click", () => {
   const minimized = spotifyWindow.classList.toggle("is-minimized");
@@ -1287,7 +1327,32 @@ spotifyMinimize.addEventListener("click", () => {
   spotifyMinimize.setAttribute("aria-label", minimized ? "Expand Spotify player" : "Minimize Spotify player");
 });
 
-// The player stays below the inventory instead of being draggable over the chart.
+let spotifyDrag = null;
+spotifyHeader.addEventListener("pointerdown", event => {
+  if (event.button !== 0 || event.target.closest("button")) return;
+  const rect = spotifyWindow.getBoundingClientRect();
+  // A docked player becomes floating when its header is dragged.
+  if (spotifyWindow.classList.contains("is-docked")) {
+    spotifyWindow.classList.remove("is-docked");
+    document.body.appendChild(spotifyWindow);
+    spotifyWindow.style.left = `${rect.left}px`;
+    spotifyWindow.style.top = `${rect.top}px`;
+  }
+  spotifyDrag = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  spotifyHeader.setPointerCapture(event.pointerId);
+});
+spotifyHeader.addEventListener("pointermove", event => {
+  if (!spotifyDrag) return;
+  const rect = spotifyWindow.getBoundingClientRect();
+  const x = Math.max(0, Math.min(innerWidth - rect.width, event.clientX - spotifyDrag.x));
+  const y = Math.max(0, Math.min(innerHeight - rect.height, event.clientY - spotifyDrag.y));
+  spotifyWindow.style.left = `${x}px`;
+  spotifyWindow.style.top = `${y}px`;
+});
+function endSpotifyDrag() { spotifyDrag = null; }
+spotifyHeader.addEventListener("pointerup", endSpotifyDrag);
+spotifyHeader.addEventListener("pointercancel", endSpotifyDrag);
+
 document.getElementById("close-music").addEventListener(
   "click",
   closeMusicPlayer
@@ -1603,9 +1668,6 @@ if (storeDetailsToggle) storeDetailsToggle.addEventListener("click", () => {
   storeDetailsToggle.setAttribute("aria-expanded", String(!extra.hidden));
   storeDetailsToggle.textContent = extra.hidden ? "View full store inventory ↓" : "Hide full store inventory ↑";
 });
-
-
-
 
 
 
