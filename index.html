@@ -518,7 +518,8 @@
       position: fixed;
       z-index: 2000;
       top: 14px;
-      left: 14px;
+      left: auto;
+      right: 14px;
       width: min(320px, calc(100% - 36px));
       padding: 10px;
       background: #191919;
@@ -566,7 +567,7 @@
     }
     
     /* Mobile layout adjustments */
-    @media (max-width: 600px) { .album-music { top: 10px; left: 10px; width: min(300px, calc(100% - 20px)); } }
+    @media (max-width: 600px) { .album-music { top: 10px; left: auto; right: 10px; width: min(300px, calc(100% - 20px)); } }
 
     .album-music iframe {
       width: 100%;
@@ -1257,7 +1258,7 @@ body { background: #101010; color: #f4f0e8; }
 <header aria-label="In Search of Reputation" class="hero streamlined-hero pinned-chapter" data-chapter="0" id="top">
 <div class="hero-title-group">
 <h1>looking for the <span class="reputation-font">reputation</span> vinyl</h1>
-<p class="hero-location">A conversation with a friend about her missing Taylor Swift records, along with Swift’s frequent appearances on my pop culture feed, inspired me to look for one of her missing records: <em>Reputation</em>.</p>
+<p class="hero-location">A conversation with a friend about her missing Taylor Swift records, along with Swift’s frequent appearances on my news feed, inspired me to set out in search of one of my friend’s missing records: <em>Reputation</em>.</p>
 <p class="hero-audio">AUDIO INCLUDED</p>
 </div>
 <div class="hero-bottom"><span class="scroll-cue">Scroll to investigate ↓</span></div>
@@ -1356,16 +1357,16 @@ body { background: #101010; color: #f4f0e8; }
 <section id="summary-chapter" class="dark-section pinned-chapter" data-chapter="3" aria-label="Summary of findings"><h2>Overall Statistics</h2><!-- I summarize the price comparisons using percentages of store–album listings, not stores or individual copies. All circles have equal size and the same slightly translucent burgundy background. --><div class="summary-bubbles"><div class="summary-bubble"><strong id="summary-stores">—</strong><span>Stores visited</span></div><div class="summary-bubble"><strong id="summary-reputation">—</strong><span>Reputation copies found</span></div><div class="summary-bubble"><strong id="summary-above">—</strong><span>Priced above original retail</span></div><div class="summary-bubble"><strong id="summary-equal">—</strong><span>Priced at original retail</span></div><div class="summary-bubble"><strong id="summary-below">—</strong><span>Priced below original retail</span></div><div class="summary-bubble"><strong id="summary-average">—</strong><span>Average price markup</span></div><div class="summary-bubble"><strong id="summary-largest">—</strong><span id="summary-largest-label">Largest markup</span></div></div><footer class="footer">
 <p>
       In Search of Reputation —
-       class data journalism project.
+      a university data-journalism project.
     </p>
 <p>
-      Inventory based on in person observations
+      Inventory based on in-person observations
       at 13 Manhattan stores.
-      Original price references from Taylor Swift's website and other retailers.
+      Original-price references from Taylor Swift's website and other retailers.
     </p>
 <p>
       Spotify embeds are provided by Spotify.
-      This is an independent project.
+      This is an independent editorial project.
     </p>
 </footer></section><div aria-hidden="true" class="pinned-progress"></div></div></main>
 
@@ -1385,6 +1386,10 @@ body { background: #101010; color: #f4f0e8; }
 <script src="script.js"></script>
 </body>
 </html>
+
+
+
+
 
 
 

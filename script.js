@@ -1,38 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 "use strict";
 const money = value =>
   "$" + Number(value).toFixed(2);
@@ -904,7 +869,7 @@ function renderWall() {
         fill:"none",stroke:"transparent","stroke-width":19,role:"button",tabindex:0,
         "aria-label":`${album.title}, ${store.name}: ${hasStock ? `${copies} copies` : "not found"}`});
       svgItem("title",{},hit).textContent = `${album.title} • ${store.name} • ${hasStock ? `${copies} copies` : "No copies recorded"}${hasRetail ? ` • retail ${money(retail)}` : ""}`;
-      const choose = () => {selectAlbum(album.title);vinylFocusedStore=String(storeIndex);renderWall();showVinylDetails(album.title,storeIndex);showStore(storeIndex);updateVinylPricePanel(album.title,storeIndex);};
+      const choose = () => {selectAlbum(album.title, false);vinylFocusedStore=String(storeIndex);renderWall();showVinylDetails(album.title,storeIndex);showStore(storeIndex);updateVinylPricePanel(album.title,storeIndex);};
       hit.addEventListener("click",choose);
       hit.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();choose();}});
 
@@ -1265,6 +1230,17 @@ function extractSpotifyAlbumId(value) {
 
   return match ? match[1] : null;
 }
+// Move the single player between the inventory and the viewport, without duplicating it.
+function positionSpotifyPlayer(dock) {
+  const player = document.getElementById("album-music");
+  const destination = dock ? document.querySelector(".vinyl-store-side") : document.body;
+  if (!destination) return;
+  if (player.parentElement !== destination) destination.appendChild(player);
+  player.classList.toggle("is-docked", dock);
+  player.style.removeProperty("left");
+  player.style.removeProperty("top");
+}
+
 // tell me how to open a Spotify player when someone selects an album
 function playAlbumMusic(title, dockBelowInventory = false) {
   const player = document.getElementById("album-music");
@@ -1276,13 +1252,8 @@ function playAlbumMusic(title, dockBelowInventory = false) {
 
   document.getElementById("music-album-name").textContent = displayAlbumName(title);
 
-  // Start comparison selections below inventory; other album links open a floating player.
-  const destination = dockBelowInventory
-    ? document.querySelector(".vinyl-store-side") : document.body;
-  if (player.parentElement !== destination) destination.appendChild(player);
-  player.classList.toggle("is-docked", dockBelowInventory);
-  player.style.removeProperty("left");
-  player.style.removeProperty("top");
+  // Ring selections always reset to a viewport-fixed player, even after scrolling back up.
+  positionSpotifyPlayer(dockBelowInventory);
   player.hidden = false;
   player.classList.remove("is-minimized");
   const minimizeButton = document.getElementById("minimize-music");
@@ -1326,6 +1297,19 @@ spotifyMinimize.addEventListener("click", () => {
   spotifyMinimize.setAttribute("aria-expanded", String(!minimized));
   spotifyMinimize.setAttribute("aria-label", minimized ? "Expand Spotify player" : "Minimize Spotify player");
 });
+
+// When scrolling back to the record, bring a docked player into view again.
+const spotifyChart = document.getElementById("album-chart");
+if (spotifyChart && "IntersectionObserver" in window) {
+  const chartVisibility = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= 0.35) &&
+        !spotifyWindow.hidden && spotifyWindow.classList.contains("is-docked") &&
+        document.getElementById("dashboard").classList.contains("is-active")) {
+      positionSpotifyPlayer(false);
+    }
+  }, { threshold: 0.35 });
+  chartVisibility.observe(spotifyChart);
+}
 
 let spotifyDrag = null;
 spotifyHeader.addEventListener("pointerdown", event => {
@@ -1668,6 +1652,9 @@ if (storeDetailsToggle) storeDetailsToggle.addEventListener("click", () => {
   storeDetailsToggle.setAttribute("aria-expanded", String(!extra.hidden));
   storeDetailsToggle.textContent = extra.hidden ? "View full store inventory ↓" : "Hide full store inventory ↑";
 });
+
+
+
 
 
 
