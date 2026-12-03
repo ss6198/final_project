@@ -1,3 +1,7 @@
+
+
+
+
 "use strict";
 const money = value =>
   "$" + Number(value).toFixed(2);
@@ -1275,7 +1279,6 @@ function closeMusicPlayer() {
 }
 
 const spotifyWindow = document.getElementById("album-music");
-const spotifyHeader = spotifyWindow.querySelector(".music-header");
 const spotifyMinimize = document.getElementById("minimize-music");
 spotifyMinimize.addEventListener("click", () => {
   const minimized = spotifyWindow.classList.toggle("is-minimized");
@@ -1284,25 +1287,7 @@ spotifyMinimize.addEventListener("click", () => {
   spotifyMinimize.setAttribute("aria-label", minimized ? "Expand Spotify player" : "Minimize Spotify player");
 });
 
-let spotifyDrag = null;
-spotifyHeader.addEventListener("pointerdown", event => {
-  if (event.button !== 0 || event.target.closest("button")) return;
-  const rect = spotifyWindow.getBoundingClientRect();
-  spotifyDrag = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-  spotifyHeader.setPointerCapture(event.pointerId);
-});
-spotifyHeader.addEventListener("pointermove", event => {
-  if (!spotifyDrag) return;
-  const rect = spotifyWindow.getBoundingClientRect();
-  const x = Math.max(0, Math.min(innerWidth - rect.width, event.clientX - spotifyDrag.x));
-  const y = Math.max(0, Math.min(innerHeight - rect.height, event.clientY - spotifyDrag.y));
-  spotifyWindow.style.left = `${x}px`;
-  spotifyWindow.style.top = `${y}px`;
-});
-function endSpotifyDrag() { spotifyDrag = null; }
-spotifyHeader.addEventListener("pointerup", endSpotifyDrag);
-spotifyHeader.addEventListener("pointercancel", endSpotifyDrag);
-
+// The player stays below the inventory instead of being draggable over the chart.
 document.getElementById("close-music").addEventListener(
   "click",
   closeMusicPlayer
